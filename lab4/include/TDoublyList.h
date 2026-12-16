@@ -1,10 +1,11 @@
 #ifndef TDOUBLY_LIST_H
 #define TDOUBLY_LIST_H
 
+#include <cstddef>
+#include <iostream>
 #include <stdexcept>
 #include <utility>
 #include <vector>
-#include <iostream> // <-- ƒŒ¡¿¬À≈ÕŒ ‰Îˇ std::cout ‚ Print()
 
 template<typename T>
 class TDoublyList {
@@ -14,59 +15,60 @@ class TDoublyList {
         TNode* pPrev;
     };
 
-    TNode* pFirst;
-    TNode* pLast;
-    size_t sz;
+    TNode* pFirst = nullptr;
+    TNode* pLast = nullptr;
+    std::size_t sz = 0;
+
+    void RemoveNode(TNode* node) {
+        // –ö—Ä–∞–π–Ω–∏–µ —É–∑–ª—ã –º–µ–Ω—è—é—Ç –Ω–∞—á–∞–ª–æ –∏–ª–∏ –∫–æ–Ω–µ—Ü —Å–ø–∏—Å–∫–∞.
+        if (node->pPrev) {
+            node->pPrev->pNext = node->pNext;
+        } else {
+            pFirst = node->pNext;
+        }
+
+        if (node->pNext) {
+            node->pNext->pPrev = node->pPrev;
+        } else {
+            pLast = node->pPrev;
+        }
+
+        delete node;
+        --sz;
+    }
 
 public:
-    TDoublyList() : pFirst(nullptr), pLast(nullptr), sz(0) {}
+    TDoublyList() = default;
 
-    TDoublyList(const std::vector<T>& v) : pFirst(nullptr), pLast(nullptr), sz(0) {
-        for (size_t i = 0; i < v.size(); ++i) {
-            PushBack(v[i]);
+    // –î–µ–ª–µ–≥–∏—Ä—É—é—â–∏–π –∫–æ–Ω—Å—Ç—Ä—É–∫—Ç–æ—Ä –ø–æ–∑–≤–æ–ª—è–µ—Ç –¥–µ—Å—Ç—Ä—É–∫—Ç–æ—Ä—É –æ—á–∏—Å—Ç–∏—Ç—å —á–∞—Å—Ç–∏—á–Ω—É—é –∫–æ–ø–∏—é.
+    TDoublyList(const std::vector<T>& values) : TDoublyList() {
+        for (const T& value : values) {
+            PushBack(value);
         }
     }
 
-    TDoublyList(const TDoublyList& list) : pFirst(nullptr), pLast(nullptr), sz(list.sz) {
-        if (list.pFirst == nullptr) return;
-
-        pFirst = new TNode{ list.pFirst->value, nullptr, nullptr };
-        TNode* pCurrent = pFirst;
-        TNode* pOther = list.pFirst->pNext;
-
-        while (pOther != nullptr) {
-            pCurrent->pNext = new TNode{ pOther->value, nullptr, pCurrent };
-            pCurrent = pCurrent->pNext;
-            pOther = pOther->pNext;
+    TDoublyList(const TDoublyList& other) : TDoublyList() {
+        for (const TNode* node = other.pFirst; node; node = node->pNext) {
+            PushBack(node->value);
         }
-        pLast = pCurrent;
     }
 
-    TDoublyList(TDoublyList&& list) noexcept
-        : pFirst(list.pFirst), pLast(list.pLast), sz(list.sz) {
-        list.pFirst = nullptr;
-        list.pLast = nullptr;
-        list.sz = 0;
+    TDoublyList(TDoublyList&& other) noexcept {
+        Swap(other);
     }
 
-    TDoublyList& operator=(const TDoublyList& list) {
-        if (this != &list) {
-            TDoublyList tmp(list);
-            Swap(tmp);
+    TDoublyList& operator=(const TDoublyList& other) {
+        if (this != &other) {
+            TDoublyList copy(other);
+            Swap(copy);
         }
         return *this;
     }
 
-    TDoublyList& operator=(TDoublyList&& list) noexcept {
-        if (this != &list) {
+    TDoublyList& operator=(TDoublyList&& other) noexcept {
+        if (this != &other) {
             Clear();
-            pFirst = list.pFirst;
-            pLast = list.pLast;
-            sz = list.sz;
-
-            list.pFirst = nullptr;
-            list.pLast = nullptr;
-            list.sz = 0;
+            Swap(other);
         }
         return *this;
     }
@@ -76,13 +78,11 @@ public:
     }
 
     void Clear() {
-        TNode* p = pFirst;
-        while (p != nullptr) {
-            TNode* pNext = p->pNext;
-            delete p;
-            p = pNext;
+        while (pFirst) {
+            TNode* node = pFirst;
+            pFirst = node->pNext;
+            delete node;
         }
-        pFirst = nullptr;
         pLast = nullptr;
         sz = 0;
     }
@@ -94,145 +94,85 @@ public:
     }
 
     void PushFront(const T& value) {
-        TNode* pNew = new TNode{ value, pFirst, nullptr };
-        if (pFirst != nullptr) {
-            pFirst->pPrev = pNew;
+        TNode* node = new TNode{value, pFirst, nullptr};
+        if (pFirst) {
+            pFirst->pPrev = node;
+        } else {
+            pLast = node;
         }
-        else {
-            pLast = pNew;
-        }
-        pFirst = pNew;
-        sz++;
+        pFirst = node;
+        ++sz;
     }
 
     void PushBack(const T& value) {
-        TNode* pNew = new TNode{ value, nullptr, pLast };
-        if (pLast != nullptr) {
-            pLast->pNext = pNew;
+        TNode* node = new TNode{value, nullptr, pLast};
+        if (pLast) {
+            pLast->pNext = node;
+        } else {
+            pFirst = node;
         }
-        else {
-            pFirst = pNew;
-        }
-        pLast = pNew;
-        sz++;
+        pLast = node;
+        ++sz;
     }
 
     void PopFront() {
-        if (sz == 0) {
+        if (IsEmpty()) {
             throw std::out_of_range("List is empty");
         }
-
-        TNode* pToDelete = pFirst;
-        pFirst = pFirst->pNext;
-
-        if (pFirst != nullptr) {
-            pFirst->pPrev = nullptr;
-        }
-        else {
-            pLast = nullptr;
-        }
-
-        delete pToDelete;
-        sz--;
+        RemoveNode(pFirst);
     }
 
     void PopBack() {
-        if (sz == 0) {
+        if (IsEmpty()) {
             throw std::out_of_range("List is empty");
         }
-
-        TNode* pToDelete = pLast;
-        pLast = pLast->pPrev;
-
-        if (pLast != nullptr) {
-            pLast->pNext = nullptr;
-        }
-        else {
-            pFirst = nullptr;
-        }
-
-        delete pToDelete;
-        sz--;
+        RemoveNode(pLast);
     }
 
     bool Remove(const T& value) {
-        TNode* pCurrent = pFirst;
-
-        while (pCurrent != nullptr && pCurrent->value != value) {
-            pCurrent = pCurrent->pNext;
+        TNode* node = pFirst;
+        while (node && node->value != value) {
+            node = node->pNext;
         }
-
-        if (pCurrent == nullptr) {
+        if (!node) {
             return false;
         }
-
-        if (pCurrent->pPrev != nullptr) {
-            pCurrent->pPrev->pNext = pCurrent->pNext;
-        }
-        else {
-            pFirst = pCurrent->pNext;
-        }
-
-        if (pCurrent->pNext != nullptr) {
-            pCurrent->pNext->pPrev = pCurrent->pPrev;
-        }
-        else {
-            pLast = pCurrent->pPrev;
-        }
-
-        delete pCurrent;
-        sz--;
+        RemoveNode(node);
         return true;
     }
 
-    void Erase(size_t index) {
+    void Erase(std::size_t index) {
         if (index >= sz) {
             throw std::out_of_range("Index out of range");
         }
 
-        TNode* pCurrent = nullptr;
+        // –î–æ –Ω—É–∂–Ω–æ–≥–æ —É–∑–ª–∞ –∏–¥—ë–º –æ—Ç –±–ª–∏–∂–∞–π—à–µ–≥–æ –∫—Ä–∞—è.
+        TNode* node;
         if (index < sz / 2) {
-            pCurrent = pFirst;
-            for (size_t i = 0; i < index; ++i) {
-                pCurrent = pCurrent->pNext;
+            node = pFirst;
+            for (std::size_t i = 0; i < index; ++i) {
+                node = node->pNext;
+            }
+        } else {
+            node = pLast;
+            for (std::size_t i = sz - 1; i > index; --i) {
+                node = node->pPrev;
             }
         }
-        else {
-            pCurrent = pLast;
-            for (size_t i = sz - 1; i > index; --i) {
-                pCurrent = pCurrent->pPrev;
-            }
-        }
-
-        if (pCurrent->pPrev != nullptr) {
-            pCurrent->pPrev->pNext = pCurrent->pNext;
-        }
-        else {
-            pFirst = pCurrent->pNext;
-        }
-
-        if (pCurrent->pNext != nullptr) {
-            pCurrent->pNext->pPrev = pCurrent->pPrev;
-        }
-        else {
-            pLast = pCurrent->pPrev;
-        }
-
-        delete pCurrent;
-        sz--;
+        RemoveNode(node);
     }
 
-    // ==========================================
-    // ƒŒ¡¿¬À≈ÕÕ€≈ Ã≈“Œƒ€ ƒÀﬂ –¿¡Œ“€ Œ◊≈–≈ƒ»
-    // ==========================================
-
     T& Front() {
-        if (sz == 0) throw std::out_of_range("List is empty");
+        if (IsEmpty()) {
+            throw std::out_of_range("List is empty");
+        }
         return pFirst->value;
     }
 
     T& Back() {
-        if (sz == 0) throw std::out_of_range("List is empty");
+        if (IsEmpty()) {
+            throw std::out_of_range("List is empty");
+        }
         return pLast->value;
     }
 
@@ -240,18 +180,16 @@ public:
         return sz == 0;
     }
 
-    size_t Size() const {
+    std::size_t Size() const {
         return sz;
     }
 
-    // ƒÎˇ Û‰Ó·ÒÚ‚‡ ÔÓ‚ÂÍË (‚˚‚Ó‰ ÒÔËÒÍ‡)
     void Print() const {
-        TNode* p = pFirst;
-        while (p != nullptr) {
-            std::cout << p->value << " <-> ";
-            p = p->pNext;
+        for (const TNode* node = pFirst; node; node = node->pNext) {
+            std::cout << node->value << " <-> ";
         }
         std::cout << "nullptr\n";
     }
 };
-#endif // TDOUBLY_LIST_H
+
+#endif

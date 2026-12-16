@@ -4,22 +4,30 @@ project(lab_4 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-include(FetchContent)
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
 
-# Задаем параметр для корректной работы со временем скачивания архивов (решает ошибку CMP0135)
-FetchContent_Declare(
-  googletest
-  URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
-  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-)
-
-set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(googletest)
-
-# Укажите ваш main файл (проверьте, в какой папке он лежит: src/main.cpp или просто main.cpp)
 add_executable(lab_4 src/main.cpp)
-
-# Подключение папки с заголовочными файлами
 target_include_directories(lab_4 PRIVATE include)
 
-target_link_libraries(lab_4 PRIVATE GTest::gtest GTest::gtest_main)
+include(CTest)
+if(BUILD_TESTING)
+    include(FetchContent)
+    set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+    set(BUILD_GMOCK OFF CACHE BOOL "Build Google Mock")
+    FetchContent_Declare(
+        googletest
+        URL https://codeload.github.com/google/googletest/zip/refs/tags/v1.14.0
+        URL_HASH SHA256=1f357c27ca988c3f7c6b4bf68a9395005ac6761f034046e9dde0896e3aba00e4
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    )
+    FetchContent_MakeAvailable(googletest)
+
+    add_executable(lab_4_tests tests/TDoublyQueueTests.cpp)
+    target_include_directories(lab_4_tests PRIVATE include)
+    target_link_libraries(lab_4_tests PRIVATE GTest::gtest_main)
+
+    include(GoogleTest)
+    gtest_discover_tests(lab_4_tests)
+endif()
